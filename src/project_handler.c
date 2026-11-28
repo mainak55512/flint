@@ -119,6 +119,13 @@ flint_err_t init_project() {
 	flint_prompt("Project type (exec/lib) [default: exec]: ");
 	String *project_type = string_trim(conf->arena, string_get(conf->arena));
 
+	String *entry_point = NULL;
+	if (STR_CMP(string(project_type), "exec") == 0 ||
+		STR_CMP(string(project_type), "") == 0) {
+		flint_prompt("Entry point [default: src/main.c or src/main.cpp]: ");
+		entry_point = string_trim(conf->arena, string_get(conf->arena));
+	}
+
 	flint_prompt("Compiler path [default: gcc]: ");
 	conf->compiler_path = string_trim(conf->arena, string_get(conf->arena));
 	if (string_len(conf->compiler_path) == 0) {
@@ -197,6 +204,13 @@ flint_err_t init_project() {
 			? (is_cpp ? "./src/main.cpp" : "./src/main.c")
 			: string(string_concat_cstr(conf->arena, 3, "./lib/",
 										string(conf->project_name), src_ext));
+	conf->entry_point =
+		conf->executable
+			? (STR_CMP(string(entry_point), "") == 0
+				   ? (is_cpp ? string_from(conf->arena, "src/main.cpp")
+							 : string_from(conf->arena, "src/main.c"))
+				   : entry_point)
+			: NULL;
 
 	if (!file_exists(file_name)) {
 		if (create_append_file(file_name, (char *)boilerplate) == 1) {

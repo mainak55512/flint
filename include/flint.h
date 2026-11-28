@@ -96,6 +96,7 @@ typedef struct {
 	String *compiler_path;
 	String *version;
 	bool executable;
+	String *entry_point;
 	Vector(String *) flags;
 	Vector(String *) lib_links;
 	Vector(String *) excludes;

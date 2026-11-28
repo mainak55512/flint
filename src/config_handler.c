@@ -73,6 +73,7 @@ flint_err_t read_flint_composition(char *composition_path, Config *conf) {
 	conf->compiler_path = safe_get_string(conf->arena, root, "compiler_path");
 	conf->version = safe_get_string(conf->arena, root, "version");
 	conf->executable = yyjson_get_bool(yyjson_obj_get(root, "executable"));
+	conf->entry_point = safe_get_string(conf->arena, root, "entry_point");
 
 	conf->flags = parse_string_array(conf->arena, root, "flags");
 	conf->lib_links = parse_string_array(conf->arena, root, "lib_links");
@@ -141,6 +142,10 @@ flint_err_t write_flint_composition(char *composition_path, Config *conf) {
 						   safe_str(conf->compiler_path));
 	yyjson_mut_obj_add_str(doc, root, "version", safe_str(conf->version));
 	yyjson_mut_obj_add_bool(doc, root, "executable", conf->executable);
+	if (conf->entry_point) {
+		yyjson_mut_obj_add_str(doc, root, "entry_point",
+							   safe_str(conf->entry_point));
+	}
 
 	yyjson_mut_val *flags = yyjson_mut_arr(doc);
 	if (conf->flags) {
