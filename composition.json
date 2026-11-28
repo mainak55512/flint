@@ -18,7 +18,8 @@
         "windows:-lcrypt32"
     ],
     "excludes": [
-        "src/generator.c"
+        "src/generator.c",
+        "src/flint_test_engine.c"
     ],
     "exclude_dirs": [
         "build",

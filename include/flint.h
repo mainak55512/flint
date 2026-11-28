@@ -149,7 +149,7 @@ Vector(String *) parse_string_array(Arena *arena, yyjson_val *obj, char *key);
 flint_res_dep_map_t read_lock_file(Arena *arena);
 bool lock_contains(Arena *arena, Cmap(Dependency *) lock, char *libURL);
 flint_err_t write_lock_file(Cmap(Dependency *) lock);
-
+flint_res_string_t get_archiever(Arena *arena);
 bool set_contains(Vector(const char *) v, const char *elem);
 void set_add(Vector(const char *) v, const char *elem);
 flint_res_dep_t clone_lib(Arena *arena, char *libURL, const char *hash);
