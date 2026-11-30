@@ -1,3 +1,4 @@
+#include "cstring.h"
 #include <flint.h>
 
 typedef struct {
@@ -5,7 +6,8 @@ typedef struct {
 	String *other_files;
 } TestFiles;
 
-TestFiles collect_test_files(Arena *str_arena, String *path, String *type) {
+TestFiles collect_test_files(Arena *str_arena, String *path,
+							 String *entry_point, String *type) {
 	TestFiles result = {
 		.test_files = string_from(str_arena, ""),
 		.other_files = string_from(str_arena, ""),
@@ -91,7 +93,11 @@ TestFiles collect_test_files(Arena *str_arena, String *path, String *type) {
 				}
 			}
 
-			if (match) {
+			const char *entry_file =
+				get_filename_without_path(string(entry_point));
+			bool is_entry_file = STR_CMP(matched_name, entry_file) == 0;
+
+			if (match && !is_entry_file) {
 				String **target = (strncmp(matched_name, "test_", 5) == 0)
 									  ? &result.test_files
 									  : &result.other_files;
@@ -119,10 +125,11 @@ TestFiles collect_test_files(Arena *str_arena, String *path, String *type) {
 
 void get_test_files_vec(Config *conf, Vector(const char *) src_arr,
 						Vector(char *) test_files, Vector(char *) other_files,
-						String *cwd, String *file_type) {
+						String *cwd, String *entry_point, String *file_type) {
 	for (int i = 0; i < length(src_arr); i++) {
 		TestFiles collected = collect_test_files(
-			conf->arena, string_from(conf->arena, at(src_arr, i)), file_type);
+			conf->arena, string_from(conf->arena, at(src_arr, i)), entry_point,
+			file_type);
 
 		Vector(String *) test_temp_arr = remove_excludes(
 			conf->arena, string_split_lines(conf->arena, collected.test_files),
@@ -150,29 +157,31 @@ void get_test_files_vec(Config *conf, Vector(const char *) src_arr,
 
 void get_test_src_vec(Config *conf, Vector(const char *) src_arr,
 					  Vector(char *) test_files, Vector(char *) other_files,
-					  String *cwd) {
-	get_test_files_vec(conf, src_arr, test_files, other_files, cwd,
+					  String *entry_point, String *cwd) {
+	get_test_files_vec(conf, src_arr, test_files, other_files, cwd, entry_point,
 					   string_from(conf->arena, "src"));
 }
 
 void get_test_header_vec(Config *conf, Vector(const char *) src_arr,
 						 Vector(char *) test_files, Vector(char *) other_files,
-						 String *cwd) {
-	get_test_files_vec(conf, src_arr, test_files, other_files, cwd,
+						 String *entry_point, String *cwd) {
+	get_test_files_vec(conf, src_arr, test_files, other_files, cwd, entry_point,
 					   string_from(conf->arena, "header"));
 }
 
 void get_test_stat_lib_vec(Config *conf, Vector(const char *) src_arr,
 						   Vector(char *) test_files,
-						   Vector(char *) other_files, String *cwd) {
-	get_test_files_vec(conf, src_arr, test_files, other_files, cwd,
+						   Vector(char *) other_files, String *entry_point,
+						   String *cwd) {
+	get_test_files_vec(conf, src_arr, test_files, other_files, cwd, entry_point,
 					   string_from(conf->arena, "static"));
 }
 
 void get_test_shared_lib_vec(Config *conf, Vector(const char *) src_arr,
 							 Vector(char *) test_files,
-							 Vector(char *) other_files, String *cwd) {
-	get_test_files_vec(conf, src_arr, test_files, other_files, cwd,
+							 Vector(char *) other_files, String *entry_point,
+							 String *cwd) {
+	get_test_files_vec(conf, src_arr, test_files, other_files, cwd, entry_point,
 					   string_from(conf->arena, "dyn"));
 }
 
@@ -253,12 +262,24 @@ flint_res_string_t build_test(Config *conf) {
 						  ? string_join(conf->arena, header_flags, "\n")
 						  : string_from(conf->arena, "");
 
-	get_test_header_vec(conf, header_arr, test_file_arr, header_vec, cwd);
-	get_test_src_vec(conf, src_arr, test_file_arr, src_file_arr, cwd);
+	get_test_header_vec(conf, header_arr, test_file_arr, header_vec,
+						conf->entry_point, cwd);
+	get_test_src_vec(conf, src_arr, test_file_arr, src_file_arr,
+					 conf->entry_point, cwd);
 	get_test_stat_lib_vec(conf, static_lib_arr, test_file_arr, stat_file_arr,
-						  cwd);
+						  conf->entry_point, cwd);
 	get_test_shared_lib_vec(conf, shared_lib_arr, test_file_arr,
-							shared_file_arr, cwd);
+							shared_file_arr, conf->entry_point, cwd);
+
+	// printf("Test files:\n");
+	// for (int i = 0; i < length(test_file_arr); i++) {
+	// 	printf("%s\n", at(test_file_arr, i));
+	// }
+
+	// printf("Other files:\n");
+	// for (int i = 0; i < length(src_file_arr); i++) {
+	// 	printf("%s\n", at(src_file_arr, i));
+	// }
 
 	String *stat_lib = NULL;
 	char *ar_tool = string(archiever.value);
@@ -360,6 +381,104 @@ flint_res_string_t build_test(Config *conf) {
 		flint_error("Build project", FLINT_ERR_MKFILE);
 		build_test_status = FLINT_ERR_MKFILE;
 		goto CLEANUP;
+	}
+
+	Vector(String *) obj_files_vec = vector_init(conf->arena);
+	for (int i = 0; i < length(src_file_arr); i++) {
+		char *full_path_src = at(src_file_arr, i);
+		const char *base_name = get_filename_without_path(full_path_src);
+		String *obj_file = string_concat_cstr(
+			conf->arena, 3, "./build_test/.cache/", base_name, ".o");
+		String *d_file = string_concat_cstr(
+			conf->arena, 3, "./build_test/.cache/", base_name, ".d");
+
+		append(obj_files_vec, string_concat_cstr(conf->arena, 3, "\"",
+												 string(obj_file), "\""));
+		char *compilation_command = string(string_concat_cstr(
+			conf->arena, 8, string(conf->compiler_path),
+			" \"-DPROJECT_VERSION=\\\"", string(conf->version),
+			"\\\"\" @./build_test/.cache/compile.rsp \"", full_path_src,
+			"\" -o \"", string(obj_file), "\""));
+		cmd_err = system(compilation_command);
+		if (cmd_err) {
+			flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
+			build_test_status = FLINT_ERR_CMD_EXECUTION;
+			goto CLEANUP;
+		}
+	}
+	String *obj_files_list = length(obj_files_vec) > 0
+								 ? string_join(conf->arena, obj_files_vec, " ")
+								 : string_from(conf->arena, "");
+#if defined(_WIN32)
+	const char *exe_ext = ".exe";
+	const char *objs_arg = "./build_test/.cache/*.o";
+#else
+	const char *exe_ext = "";
+	const char *objs_arg = "./build_test/.cache/*.o";
+#endif
+
+	bool has_stat_libs = (stat_lib != NULL && string_len(stat_lib) > 0) ||
+						 length(stat_file_arr) > 0;
+	const char *link_objs = has_stat_libs ? objs_arg : string(obj_files_list);
+
+	for (int i = 0; i < length(test_file_arr); i++) {
+		const char *base_name = get_filename_without_path(at(test_file_arr, i));
+		String *obj_file = string_concat_cstr(
+			conf->arena, 3, "./build_test/.cache/", base_name, ".o");
+		char *compilation_command = string(string_concat_cstr(
+			conf->arena, 8, string(conf->compiler_path),
+			" \"-DPROJECT_VERSION=\\\"", string(conf->version),
+			"\\\"\" @./build_test/.cache/compile.rsp \"", at(test_file_arr, i),
+			"\" -o \"", string(obj_file), "\""));
+
+		cmd_err = system(compilation_command);
+		if (cmd_err) {
+			flint_error("Compile test", FLINT_ERR_CMD_EXECUTION);
+			build_test_status = FLINT_ERR_CMD_EXECUTION;
+			goto CLEANUP;
+		}
+		String *target_path =
+			string_concat_cstr(conf->arena, 3, "./build_test/",
+							   string(conf->project_name), exe_ext);
+		// cmd_err = system(string(string_concat_cstr(
+		// 	conf->arena, 8, string(conf->compiler_path), " ", link_objs, " ",
+		// 	shared_lib_str, " -o \"", string(target_path),
+		// 	"\" @./build_test/.cache/lib_links.rsp")));
+		// if (cmd_err) {
+		// 	flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
+		// 	build_test_status = FLINT_ERR_CMD_EXECUTION;
+		// 	goto CLEANUP;
+		// }
+
+		cmd_err = system(string(string_concat_cstr(
+			conf->arena, 10, string(conf->compiler_path), " \"",
+			string(obj_file), "\" ", link_objs, " ", shared_lib_str, " -o \"",
+			string(target_path), "\" @./build_test/.cache/lib_links.rsp")));
+		if (cmd_err) {
+			flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
+			build_test_status = FLINT_ERR_CMD_EXECUTION;
+			goto CLEANUP;
+		}
+		char command[4096];
+
+#if defined(_WIN32)
+		char abs_path[MAX_PATH];
+		if (_fullpath(abs_path, string(target_path), sizeof(abs_path)) !=
+			NULL) {
+			for (int i = 0; abs_path[i] != '\0'; i++) {
+				if (abs_path[i] == '/')
+					abs_path[i] = '\\';
+			}
+			snprintf(command, sizeof(command), "\"%s\"", abs_path);
+		} else {
+			snprintf(command, sizeof(command), "\"%s\"", path_str);
+		}
+#else
+		snprintf(command, sizeof(command), "\"%s\"", string(target_path));
+#endif
+
+		int cmd_err = system(command);
+		remove(string(obj_file));
 	}
 
 CLEANUP:
