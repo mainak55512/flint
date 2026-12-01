@@ -25,7 +25,7 @@ jobs:
             bin_name: flint
             archive_name: flint-linux-x86_64.tar.gz
 
-          - os: macos-latest
+          - os: macos-15
             target: macos-arm64
             compiler: clang
             bin_name: flint
