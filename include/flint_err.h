@@ -32,7 +32,8 @@
 	  "Error encountered while generating compile_commands")                   \
 	X(FLINT_ERR_CONFIG_UNKNOWN,                                                \
 	  "Unknown error encountered while handling composition")                  \
-	X(FLINT_ERR_CONN, "Failed to initiate connection")
+	X(FLINT_ERR_CONN, "Failed to initiate connection")                         \
+	X(FLINT_ERR_NON_EXEC, "Only executable type projects can be run")
 
 typedef enum {
 #define X(code, msg) code,

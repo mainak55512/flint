@@ -96,6 +96,7 @@ typedef struct {
 	String *compiler_path;
 	String *version;
 	bool executable;
+	String *entry_point;
 	Vector(String *) flags;
 	Vector(String *) lib_links;
 	Vector(String *) excludes;
@@ -148,7 +149,7 @@ Vector(String *) parse_string_array(Arena *arena, yyjson_val *obj, char *key);
 flint_res_dep_map_t read_lock_file(Arena *arena);
 bool lock_contains(Arena *arena, Cmap(Dependency *) lock, char *libURL);
 flint_err_t write_lock_file(Cmap(Dependency *) lock);
-
+flint_res_string_t get_archiever(Arena *arena);
 bool set_contains(Vector(const char *) v, const char *elem);
 void set_add(Vector(const char *) v, const char *elem);
 flint_res_dep_t clone_lib(Arena *arena, char *libURL, const char *hash);
@@ -212,5 +213,6 @@ flint_err_t fetch_library(Config *current_config, char *libURL, char *hash,
 String *join_vec_to_str(Arena *arena, Vector(String *) v, const char *sep);
 bool is_platform_element(char *entry, char **out_flag);
 flint_res_sync_config_t get_remote_composition(Arena *arena, char *fragment);
+flint_err_t run_test();
 
 #endif // FLINT_H

@@ -9,7 +9,7 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
     $PSNativeCommandUseErrorActionPreference =$false
 }
 
-$VERSION = "v0.5.30"
+$VERSION = "v0.6.0"
 
 # 1. Compiler Detection
 $compiler =$null
@@ -59,6 +59,7 @@ $argsList = @(
     "./src/utils.c",
     "./src/flint_err.c",
     "./src/flint_log.c",
+    "./src/flint_test_engine.c",
     "./src/project_handler.c",
     "-lws2_32",
     "-ladvapi32",

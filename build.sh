@@ -2,7 +2,7 @@
 
 set -e
 
-VERSION="v0.5.30"
+VERSION="v0.6.0"
 
 HAS_GCC=0
 HAS_CLANG=0
@@ -56,6 +56,7 @@ $COMPILER \
   ./src/utils.c \
   ./src/flint_err.c \
   ./src/flint_log.c \
+  ./src/flint_test_engine.c \
   ./src/project_handler.c \
   -o flint
 

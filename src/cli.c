@@ -19,6 +19,7 @@ static const CommandHelp commands[] = {
 	{"version", "Print current version of flint"},
 	{"help", "List all available flint commands"},
 	{"cache", "clear cache of the project"},
+	{"test", "Runs test suite"},
 };
 
 void print_version_details() {
@@ -59,6 +60,8 @@ flint_err_t cli(int argc, char *argv[], Arena *global_str_arena) {
 		return FLINT_OK;
 	} else if (STR_CMP(opt, "build") == 0) {
 		return build_project(global_str_arena).err;
+	} else if (STR_CMP(opt, "test") == 0) {
+		return run_test();
 	} else if (STR_CMP(opt, "run") == 0) {
 		return run_project(global_str_arena);
 	} else if (STR_CMP(opt, "gen") == 0) {
