@@ -19,6 +19,7 @@ static const CommandHelp commands[] = {
 	{"version", "Print current version of flint"},
 	{"help", "List all available flint commands"},
 	{"cache", "clear cache of the project"},
+	{"test", "Runs test suite"},
 };
 
 void print_version_details() {
@@ -60,21 +61,7 @@ flint_err_t cli(int argc, char *argv[], Arena *global_str_arena) {
 	} else if (STR_CMP(opt, "build") == 0) {
 		return build_project(global_str_arena).err;
 	} else if (STR_CMP(opt, "test") == 0) {
-		flint_res_config_t conf_wraper = config_init();
-		if (conf_wraper.err != FLINT_OK) {
-			flint_error("Generate compile_commands", conf_wraper.err);
-			return conf_wraper.err;
-		}
-		Config *conf = conf_wraper.value;
-		flint_err_t conf_read_status =
-			read_flint_composition("composition.json", conf);
-		if (conf_read_status != FLINT_OK) {
-			flint_error("Generate compile_commands", conf_read_status);
-			return conf_read_status;
-		}
-		build_test(conf);
-		config_free(conf);
-		return FLINT_OK;
+		return run_test();
 	} else if (STR_CMP(opt, "run") == 0) {
 		return run_project(global_str_arena);
 	} else if (STR_CMP(opt, "gen") == 0) {

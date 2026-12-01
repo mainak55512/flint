@@ -94,7 +94,7 @@ String *collect_files(Arena *str_arena, String *path, String *type) {
 				}
 			}
 
-			if (match) {
+			if (match && strncmp(matched_name, "test_", 5) != 0) {
 				if (string_len(src_files) > 0) {
 					src_files = string_concat_cstr(str_arena, 2,
 												   string(src_files), sep);

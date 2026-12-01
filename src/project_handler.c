@@ -1,3 +1,4 @@
+#include "flint_err.h"
 #include <flint.h>
 
 flint_res_bool_t check_available_tool(const char *cmd) {
@@ -166,6 +167,13 @@ flint_err_t init_project() {
 			goto CLEANUP;
 		}
 	}
+	if (!directory_exists("./tests")) {
+		dir_create_status = MAKE_DIR("./tests");
+		if (dir_create_status != 0) {
+			ret = FLINT_ERR_MKDIR;
+			goto CLEANUP;
+		}
+	}
 
 	conf->executable = STR_CMP(string(project_type), "lib") != 0;
 	const char *code_dir = conf->executable ? "./src" : "./lib";
@@ -232,6 +240,13 @@ flint_err_t init_project() {
 	}
 
 	conf->version = string_from(conf->arena, "unknown");
+
+	Vector(String *) initial_exclude_dirs = vector_init(conf->arena);
+	append(initial_exclude_dirs, string_from(conf->arena, "build"));
+	append(initial_exclude_dirs, string_from(conf->arena, "tests"));
+
+	conf->exclude_dirs = initial_exclude_dirs;
+
 	ret = write_flint_composition("composition.json", conf);
 	if (ret != FLINT_OK) {
 		flint_error("Init project", ret);
@@ -250,23 +265,23 @@ CLEANUP:
 	return ret;
 }
 
-flint_res_string_t build_project(Arena *global_str_arena) {
+flint_res_string_t build_project_core(Arena *global_str_arena, Config *conf) {
 	String *output = NULL;
 	flint_err_t build_project_status = FLINT_OK;
 
-	flint_res_config_t conf_wrpper = config_init();
-	if (conf_wrpper.err != FLINT_OK) {
-		flint_error("Build project", conf_wrpper.err);
-		return FLINT_ERR_VAL(flint_res_string_t, conf_wrpper.err);
-	}
-	Config *conf = conf_wrpper.value;
-	flint_err_t config_read_status =
-		read_flint_composition("composition.json", conf);
-	if (config_read_status != FLINT_OK) {
-		flint_error("Build project", config_read_status);
-		build_project_status = config_read_status;
-		goto CLEANUP;
-	}
+	// flint_res_config_t conf_wrpper = config_init();
+	// if (conf_wrpper.err != FLINT_OK) {
+	// 	flint_error("Build project", conf_wrpper.err);
+	// 	return FLINT_ERR_VAL(flint_res_string_t, conf_wrpper.err);
+	// }
+	// Config *conf = conf_wrpper.value;
+	// flint_err_t config_read_status =
+	// 	read_flint_composition("composition.json", conf);
+	// if (config_read_status != FLINT_OK) {
+	// 	flint_error("Build project", config_read_status);
+	// 	build_project_status = config_read_status;
+	// 	goto CLEANUP;
+	// }
 
 	flint_res_string_t archiever = get_archiever(conf->arena);
 	if (archiever.err != FLINT_OK) {
@@ -603,19 +618,75 @@ flint_res_string_t build_project(Arena *global_str_arena) {
 	}
 
 CLEANUP:
+	// config_free(conf);
+	return output ? FLINT_OK_VAL(flint_res_string_t, output)
+				  : FLINT_ERR_VAL(flint_res_string_t, build_project_status);
+}
+
+flint_res_string_t build_project(Arena *global_str_arena) {
+	String *output = NULL;
+	flint_err_t build_project_status = FLINT_OK;
+
+	flint_res_config_t conf_wrpper = config_init();
+	if (conf_wrpper.err != FLINT_OK) {
+		flint_error("Build project", conf_wrpper.err);
+		return FLINT_ERR_VAL(flint_res_string_t, conf_wrpper.err);
+	}
+	Config *conf = conf_wrpper.value;
+	flint_err_t config_read_status =
+		read_flint_composition("composition.json", conf);
+	if (config_read_status != FLINT_OK) {
+		flint_error("Build project", config_read_status);
+		build_project_status = config_read_status;
+		goto CLEANUP;
+	}
+
+	flint_res_string_t build_output =
+		build_project_core(global_str_arena, conf);
+	if (build_output.err != FLINT_OK) {
+		flint_error("Build project", build_output.err);
+		build_project_status = build_output.err;
+		goto CLEANUP;
+	}
+	output = build_output.value;
+
+CLEANUP:
 	config_free(conf);
 	return output ? FLINT_OK_VAL(flint_res_string_t, output)
 				  : FLINT_ERR_VAL(flint_res_string_t, build_project_status);
 }
 
 flint_err_t run_project(Arena *global_str_arena) {
-	flint_res_string_t target = build_project(global_str_arena);
+	flint_err_t run_err = FLINT_OK;
+	flint_res_config_t conf_wrpper = config_init();
+	if (conf_wrpper.err != FLINT_OK) {
+		flint_error("Run project", conf_wrpper.err);
+		return FLINT_ERR_CONFIG_INIT;
+	}
+	Config *conf = conf_wrpper.value;
+	flint_err_t config_read_status =
+		read_flint_composition("composition.json", conf);
+	if (config_read_status != FLINT_OK) {
+		flint_error("Run project", config_read_status);
+		run_err = config_read_status;
+		goto CLEANUP;
+	}
+
+	if (!conf->executable) {
+		flint_error("Run project", FLINT_ERR_NON_EXEC);
+		run_err = FLINT_ERR_NON_EXEC;
+		goto CLEANUP;
+	}
+
+	flint_res_string_t target = build_project_core(global_str_arena, conf);
 	if (target.err != FLINT_OK) {
-		return target.err;
+		run_err = target.err;
+		goto CLEANUP;
 	}
 	if (!target.value || string_len(target.value) == 0) {
 		flint_error("Run project", FLINT_ERR_UNKNOWN);
-		return FLINT_ERR_UNKNOWN;
+		run_err = FLINT_ERR_UNKNOWN;
+		goto CLEANUP;
 	}
 
 	char *path_str = string(target.value);
@@ -638,7 +709,11 @@ flint_err_t run_project(Arena *global_str_arena) {
 
 	int cmd_err = system(command);
 	if (cmd_err) {
-		return FLINT_ERR_CMD_EXECUTION;
+		run_err = FLINT_ERR_CMD_EXECUTION;
+		goto CLEANUP;
 	}
-	return FLINT_OK;
+
+CLEANUP:
+	config_free(conf);
+	return run_err;
 }

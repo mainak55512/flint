@@ -1,4 +1,4 @@
-#include "cstring.h"
+#include "flint_err.h"
 #include <flint.h>
 
 typedef struct {
@@ -93,9 +93,13 @@ TestFiles collect_test_files(Arena *str_arena, String *path,
 				}
 			}
 
-			const char *entry_file =
-				get_filename_without_path(string(entry_point));
-			bool is_entry_file = STR_CMP(matched_name, entry_file) == 0;
+			const char *matched_file = string(
+				string_format(str_arena, "%s/%s", string(path), matched_name));
+
+			bool is_entry_file = false;
+			if (entry_point) {
+				is_entry_file = STR_CMP(matched_file, string(entry_point)) == 0;
+			}
 
 			if (match && !is_entry_file) {
 				String **target = (strncmp(matched_name, "test_", 5) == 0)
@@ -185,8 +189,7 @@ void get_test_shared_lib_vec(Config *conf, Vector(const char *) src_arr,
 					   string_from(conf->arena, "dyn"));
 }
 
-flint_res_string_t build_test(Config *conf) {
-	String *output = NULL;
+flint_err_t build_test(Config *conf) {
 	flint_err_t build_test_status = FLINT_OK;
 	int mkdir_err = 0, create_append_err = 0, cmd_err = 0;
 
@@ -209,7 +212,7 @@ flint_res_string_t build_test(Config *conf) {
 	Vector(const char *) static_lib_arr = vector_init(conf->arena);
 	Vector(const char *) shared_lib_arr = vector_init(conf->arena);
 
-	Vector(char *) header_vec = vector_init(conf->arena);
+	// Vector(char *) header_vec = vector_init(conf->arena);
 	Vector(char *) src_file_arr = vector_init(conf->arena);
 	Vector(char *) stat_file_arr = vector_init(conf->arena);
 	Vector(char *) shared_file_arr = vector_init(conf->arena);
@@ -262,24 +265,14 @@ flint_res_string_t build_test(Config *conf) {
 						  ? string_join(conf->arena, header_flags, "\n")
 						  : string_from(conf->arena, "");
 
-	get_test_header_vec(conf, header_arr, test_file_arr, header_vec,
-						conf->entry_point, cwd);
+	// get_test_header_vec(conf, header_arr, test_file_arr, header_vec,
+	// 					conf->entry_point, cwd);
 	get_test_src_vec(conf, src_arr, test_file_arr, src_file_arr,
 					 conf->entry_point, cwd);
 	get_test_stat_lib_vec(conf, static_lib_arr, test_file_arr, stat_file_arr,
 						  conf->entry_point, cwd);
 	get_test_shared_lib_vec(conf, shared_lib_arr, test_file_arr,
 							shared_file_arr, conf->entry_point, cwd);
-
-	// printf("Test files:\n");
-	// for (int i = 0; i < length(test_file_arr); i++) {
-	// 	printf("%s\n", at(test_file_arr, i));
-	// }
-
-	// printf("Other files:\n");
-	// for (int i = 0; i < length(src_file_arr); i++) {
-	// 	printf("%s\n", at(src_file_arr, i));
-	// }
 
 	String *stat_lib = NULL;
 	char *ar_tool = string(archiever.value);
@@ -389,8 +382,8 @@ flint_res_string_t build_test(Config *conf) {
 		const char *base_name = get_filename_without_path(full_path_src);
 		String *obj_file = string_concat_cstr(
 			conf->arena, 3, "./build_test/.cache/", base_name, ".o");
-		String *d_file = string_concat_cstr(
-			conf->arena, 3, "./build_test/.cache/", base_name, ".d");
+		// String *d_file = string_concat_cstr(
+		// 	conf->arena, 3, "./build_test/.cache/", base_name, ".d");
 
 		append(obj_files_vec, string_concat_cstr(conf->arena, 3, "\"",
 												 string(obj_file), "\""));
@@ -440,15 +433,6 @@ flint_res_string_t build_test(Config *conf) {
 		String *target_path =
 			string_concat_cstr(conf->arena, 3, "./build_test/",
 							   string(conf->project_name), exe_ext);
-		// cmd_err = system(string(string_concat_cstr(
-		// 	conf->arena, 8, string(conf->compiler_path), " ", link_objs, " ",
-		// 	shared_lib_str, " -o \"", string(target_path),
-		// 	"\" @./build_test/.cache/lib_links.rsp")));
-		// if (cmd_err) {
-		// 	flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
-		// 	build_test_status = FLINT_ERR_CMD_EXECUTION;
-		// 	goto CLEANUP;
-		// }
 
 		cmd_err = system(string(string_concat_cstr(
 			conf->arena, 10, string(conf->compiler_path), " \"",
@@ -487,6 +471,29 @@ CLEANUP:
 		remove_directory(scratch, "build_test");
 		arena_free(&scratch);
 	}
-	return output ? FLINT_OK_VAL(flint_res_string_t, output)
-				  : FLINT_ERR_VAL(flint_res_string_t, build_test_status);
+	return build_test_status;
+}
+
+flint_err_t run_test() {
+	flint_err_t test_run_err = FLINT_OK;
+	flint_res_config_t conf_wraper = config_init();
+	if (conf_wraper.err != FLINT_OK) {
+		flint_error("Test run", conf_wraper.err);
+		return conf_wraper.err;
+	}
+	Config *conf = conf_wraper.value;
+	test_run_err = read_flint_composition("composition.json", conf);
+	if (test_run_err != FLINT_OK) {
+		flint_error("Test run", test_run_err);
+		goto CLEANUP;
+	}
+	test_run_err = build_test(conf);
+	if (test_run_err != FLINT_OK) {
+		flint_error("Test run", test_run_err);
+		goto CLEANUP;
+	}
+
+CLEANUP:
+	config_free(conf);
+	return test_run_err;
 }

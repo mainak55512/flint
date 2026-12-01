@@ -213,6 +213,6 @@ flint_err_t fetch_library(Config *current_config, char *libURL, char *hash,
 String *join_vec_to_str(Arena *arena, Vector(String *) v, const char *sep);
 bool is_platform_element(char *entry, char **out_flag);
 flint_res_sync_config_t get_remote_composition(Arena *arena, char *fragment);
-flint_res_string_t build_test(Config *conf);
+flint_err_t run_test();
 
 #endif // FLINT_H
