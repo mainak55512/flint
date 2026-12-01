@@ -454,7 +454,7 @@ flint_err_t build_test(Config *conf) {
 			}
 			snprintf(command, sizeof(command), "\"%s\"", abs_path);
 		} else {
-			snprintf(command, sizeof(command), "\"%s\"", path_str);
+			snprintf(command, sizeof(command), "\"%s\"", string(target_path));
 		}
 #else
 		snprintf(command, sizeof(command), "\"%s\"", string(target_path));
