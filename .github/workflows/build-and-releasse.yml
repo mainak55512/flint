@@ -83,6 +83,7 @@ jobs:
             ./src/utils.c \
             ./src/flint_err.c \
             ./src/flint_log.c \
+            ./src/flint_test_engine.c \
             ./src/project_handler.c \
             -o "${{ matrix.bin_name }}"
 
@@ -127,6 +128,7 @@ jobs:
             "./src/utils.c",
             "./src/flint_err.c",
             "./src/flint_log.c",
+            "./src/flint_test_engine.c",
             "./src/project_handler.c",
             "version.res",
             "-lws2_32",
