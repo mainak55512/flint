@@ -195,13 +195,11 @@ flint_err_t build_test(Config *conf) {
 	flint_err_t config_read_status =
 		read_flint_composition("composition.json", conf);
 	if (config_read_status != FLINT_OK) {
-		flint_error("Build project", config_read_status);
 		build_test_status = config_read_status;
 		goto CLEANUP;
 	}
 	flint_res_string_t archiever = get_archiever(conf->arena);
 	if (archiever.err != FLINT_OK) {
-		flint_error("Build project", FLINT_ERR_ARCHIVER_UNAVAILABLE);
 		build_test_status = FLINT_ERR_ARCHIVER_UNAVAILABLE;
 		goto CLEANUP;
 	}
@@ -222,7 +220,6 @@ flint_err_t build_test(Config *conf) {
 									 shared_lib_arr, conf->exclude_dirs);
 
 	if (build_test_status != FLINT_OK) {
-		flint_error("Build project", build_test_status);
 		goto CLEANUP;
 	}
 
@@ -240,16 +237,14 @@ flint_err_t build_test(Config *conf) {
 		set_add(src_arr, excluded);
 		set_add(header_arr, excluded);
 	}
-	mkdir_err = MAKE_DIR("build_test");
+	mkdir_err = MAKE_DIR("build/test");
 	if (mkdir_err && errno != EEXIST) {
-		flint_error("Test build", FLINT_ERR_MKDIR);
 		build_test_status = FLINT_ERR_MKDIR;
 		goto CLEANUP;
 	}
 
-	mkdir_err = MAKE_DIR("./build_test/.cache");
+	mkdir_err = MAKE_DIR("./build/test/.cache");
 	if (mkdir_err && errno != EEXIST) {
-		flint_error("Test build", FLINT_ERR_MKDIR);
 		build_test_status = FLINT_ERR_MKDIR;
 		goto CLEANUP;
 	}
@@ -272,6 +267,12 @@ flint_err_t build_test(Config *conf) {
 						  conf->entry_point, cwd);
 	get_test_shared_lib_vec(conf, shared_lib_arr, test_file_arr,
 							shared_file_arr, conf->entry_point, cwd);
+
+	if (length(test_file_arr) == 0) {
+		flint_warn("No test files found");
+		build_test_status = FLINT_OK;
+		goto CLEANUP;
+	}
 
 	String *stat_lib = NULL;
 	char *ar_tool = string(archiever.value);
@@ -298,11 +299,10 @@ flint_err_t build_test(Config *conf) {
 #else
 				cmd_err = system(string(string_concat_cstr(
 					conf->arena, 5, "for f in ", string(stat_lib),
-					"; do (cd ./build_test/.cache && ", ar_tool,
+					"; do (cd ./build/test/.cache && ", ar_tool,
 					" x \"$f\"); done")));
 #endif
 				if (cmd_err) {
-					flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
 					build_test_status = FLINT_ERR_CMD_EXECUTION;
 					goto CLEANUP;
 				}
@@ -312,15 +312,14 @@ flint_err_t build_test(Config *conf) {
 		for (int i = 0; i < length(stat_file_arr); i++) {
 #if defined(_WIN32)
 			cmd_err = system(string(string_concat_cstr(
-				conf->arena, 7, "cd /d \"./build_test/.cache\" && ", ar_tool,
+				conf->arena, 7, "cd /d \"./build/test/.cache\" && ", ar_tool,
 				" x \"", string(cwd), "/", at(stat_file_arr, i), "\"")));
 #else
 			cmd_err = system(string(string_concat_cstr(
-				conf->arena, 7, "(cd ./build_test/.cache && ", ar_tool, " x \"",
+				conf->arena, 7, "(cd ./build/test/.cache && ", ar_tool, " x \"",
 				string(cwd), "/", at(stat_file_arr, i), "\")")));
 #endif
 			if (cmd_err) {
-				flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
 				build_test_status = FLINT_ERR_CMD_EXECUTION;
 				goto CLEANUP;
 			}
@@ -359,18 +358,16 @@ flint_err_t build_test(Config *conf) {
 
 	String *lib_links = join_vec_to_str(conf->arena, conf->lib_links, "\n");
 
-	create_append_err = create_append_file("./build_test/.cache/compile.rsp",
+	create_append_err = create_append_file("./build/test/.cache/compile.rsp",
 										   string(response_content));
 	if (create_append_err) {
-		flint_error("Build project", FLINT_ERR_MKFILE);
 		build_test_status = FLINT_ERR_MKFILE;
 		goto CLEANUP;
 	}
 
-	create_append_err = create_append_file("./build_test/.cache/lib_links.rsp",
+	create_append_err = create_append_file("./build/test/.cache/lib_links.rsp",
 										   string(lib_links));
 	if (create_append_err) {
-		flint_error("Build project", FLINT_ERR_MKFILE);
 		build_test_status = FLINT_ERR_MKFILE;
 		goto CLEANUP;
 	}
@@ -380,22 +377,34 @@ flint_err_t build_test(Config *conf) {
 		char *full_path_src = at(src_file_arr, i);
 		const char *base_name = get_filename_without_path(full_path_src);
 		String *obj_file = string_concat_cstr(
-			conf->arena, 3, "./build_test/.cache/", base_name, ".o");
-		// String *d_file = string_concat_cstr(
-		// 	conf->arena, 3, "./build_test/.cache/", base_name, ".d");
+			conf->arena, 3, "./build/test/.cache/", base_name, ".o");
+		String *d_file = string_concat_cstr(
+			conf->arena, 3, "./build/test/.cache/", base_name, ".d");
 
 		append(obj_files_vec, string_concat_cstr(conf->arena, 3, "\"",
 												 string(obj_file), "\""));
-		char *compilation_command = string(string_concat_cstr(
-			conf->arena, 8, string(conf->compiler_path),
-			" \"-DPROJECT_VERSION=\\\"", string(conf->version),
-			"\\\"\" @./build_test/.cache/compile.rsp \"", full_path_src,
-			"\" -o \"", string(obj_file), "\""));
-		cmd_err = system(compilation_command);
-		if (cmd_err) {
-			flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
-			build_test_status = FLINT_ERR_CMD_EXECUTION;
-			goto CLEANUP;
+
+		long long src_time = get_file_modified_time(full_path_src);
+		long long obj_time = get_file_modified_time(string(obj_file));
+
+		bool need_recompile = false;
+		if (obj_time == 0 || src_time > obj_time) {
+			need_recompile = true;
+		} else if (are_headers_newer(string(d_file), obj_time)) {
+			need_recompile = true;
+		}
+
+		if (need_recompile) {
+			char *compilation_command = string(string_concat_cstr(
+				conf->arena, 8, string(conf->compiler_path),
+				" \"-DPROJECT_VERSION=\\\"", string(conf->version),
+				"\\\"\" @./build/test/.cache/compile.rsp \"", full_path_src,
+				"\" -o \"", string(obj_file), "\""));
+			cmd_err = system(compilation_command);
+			if (cmd_err) {
+				build_test_status = FLINT_ERR_CMD_EXECUTION;
+				goto CLEANUP;
+			}
 		}
 	}
 	String *obj_files_list = length(obj_files_vec) > 0
@@ -403,10 +412,10 @@ flint_err_t build_test(Config *conf) {
 								 : string_from(conf->arena, "");
 #if defined(_WIN32)
 	const char *exe_ext = ".exe";
-	const char *objs_arg = "./build_test/.cache/*.o";
+	const char *objs_arg = "./build/test/.cache/*.o";
 #else
 	const char *exe_ext = "";
-	const char *objs_arg = "./build_test/.cache/*.o";
+	const char *objs_arg = "./build/test/.cache/*.o";
 #endif
 
 	bool has_stat_libs = (stat_lib != NULL && string_len(stat_lib) > 0) ||
@@ -416,29 +425,27 @@ flint_err_t build_test(Config *conf) {
 	for (int i = 0; i < length(test_file_arr); i++) {
 		const char *base_name = get_filename_without_path(at(test_file_arr, i));
 		String *obj_file = string_concat_cstr(
-			conf->arena, 3, "./build_test/.cache/", base_name, ".o");
+			conf->arena, 3, "./build/test/.cache/", base_name, ".o");
 		char *compilation_command = string(string_concat_cstr(
 			conf->arena, 8, string(conf->compiler_path),
 			" \"-DPROJECT_VERSION=\\\"", string(conf->version),
-			"\\\"\" @./build_test/.cache/compile.rsp \"", at(test_file_arr, i),
+			"\\\"\" @./build/test/.cache/compile.rsp \"", at(test_file_arr, i),
 			"\" -o \"", string(obj_file), "\""));
 
 		cmd_err = system(compilation_command);
 		if (cmd_err) {
-			flint_error("Compile test", FLINT_ERR_CMD_EXECUTION);
 			build_test_status = FLINT_ERR_CMD_EXECUTION;
 			goto CLEANUP;
 		}
 		String *target_path =
-			string_concat_cstr(conf->arena, 3, "./build_test/",
-							   string(conf->project_name), exe_ext);
+			string_concat_cstr(conf->arena, 4, "./build/test/",
+							   string(conf->project_name), "_test", exe_ext);
 
 		cmd_err = system(string(string_concat_cstr(
 			conf->arena, 10, string(conf->compiler_path), " \"",
 			string(obj_file), "\" ", link_objs, " ", shared_lib_str, " -o \"",
-			string(target_path), "\" @./build_test/.cache/lib_links.rsp")));
+			string(target_path), "\" @./build/test/.cache/lib_links.rsp")));
 		if (cmd_err) {
-			flint_error("Build project", FLINT_ERR_CMD_EXECUTION);
 			build_test_status = FLINT_ERR_CMD_EXECUTION;
 			goto CLEANUP;
 		}
@@ -462,14 +469,10 @@ flint_err_t build_test(Config *conf) {
 
 		int cmd_err = system(command);
 		remove(string(obj_file));
+		remove(string(target_path));
 	}
 
 CLEANUP:
-	if (directory_exists("build_test")) {
-		Arena *scratch = arena_init(1024);
-		remove_directory(scratch, "build_test");
-		arena_free(&scratch);
-	}
 	return build_test_status;
 }
 

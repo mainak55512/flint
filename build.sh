@@ -2,7 +2,7 @@
 
 set -e
 
-VERSION="v0.6.0"
+VERSION="v0.6.1"
 
 HAS_GCC=0
 HAS_CLANG=0

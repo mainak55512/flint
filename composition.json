@@ -2,8 +2,9 @@
     "project_name": "flint",
     "project_language": "c",
     "compiler_path": "clang",
-    "version": "v0.6.0",
+    "version": "v0.6.1",
     "executable": true,
+    "entry_point": "src/main.c",
     "flags": [
         "-std=gnu11",
         "-O3",

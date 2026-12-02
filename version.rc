@@ -1,8 +1,8 @@
 #include <winver.h>
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     0,6,00,0
-PRODUCTVERSION  0,6,00,0
+FILEVERSION     0,6,1,0
+PRODUCTVERSION  0,6,1,0
 FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -15,12 +15,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Flint\0"
             VALUE "FileDescription",  "Flint C/C++ Build System and Package Manager\0"
-            VALUE "FileVersion",      "v0.6.0\0"
+            VALUE "FileVersion",      "v0.6.1\0"
             VALUE "InternalName",     "flint\0"
             VALUE "LegalCopyright",   "MIT\0"
             VALUE "OriginalFilename", "flint.exe\0"
             VALUE "ProductName",      "Flint\0"
-            VALUE "ProductVersion",   "v0.6.0\0"
+            VALUE "ProductVersion",   "v0.6.1\0"
         END
     END
     BLOCK "VarFileInfo"
