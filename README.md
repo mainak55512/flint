@@ -26,7 +26,7 @@ Flint is written in C and builds itself with Flint (see its own [`composition.js
 ```bash
 mkdir hello && cd hello
 flint init
-flint add https://github.com/mainak55512/Cmap@v0.1.1
+flint add https://github.com/mainak55512/arstd@unknown
 flint run
 
 ```
@@ -91,6 +91,7 @@ my_project/
 ├── include/            # your headers
 ├── deps/               # dependencies (managed by Flint)
 ├── static/             # prebuilt static libraries (.a / .lib)
+├── tests/              # unit test files
 ├── shared/             # prebuilt shared libraries (.so / .dll)
 └── composition.json    # manifest
 
@@ -107,57 +108,57 @@ This is Flint's own manifest:
     "project_name": "flint",
     "project_language": "c",
     "compiler_path": "clang",
-    "version": "v0.5.20",
+    "version": "v0.6.1",
     "executable": true,
+    "entry_point": "src/main.c",
     "flags": [
         "-std=gnu11",
         "-O3",
         "-Wno-unused-command-line-argument",
-        "-s",
         "-fno-stack-protector",
-        "-Wall"
+        "-DMG_TLS=MG_TLS_BUILTIN",
+        "-DMG_ENABLE_LOG=0"
     ],
-    "lib_links": [],
-    "excludes": [],
+    "lib_links": [
+        "windows:-lws2_32",
+        "windows:-ladvapi32",
+        "windows:-lcrypt32"
+    ],
+    "excludes": [
+        "src/generator.c"
+    ],
     "exclude_dirs": [
         "build",
         "deps/yyjson/fuzz",
         "deps/yyjson/misc",
         "deps/yyjson/test",
-        "deps/container/build"
+        "deps/mongoose/resources",
+        "deps/mongoose/src",
+        "deps/mongoose/test",
+        "deps/mongoose/tutorials",
+        "deps/arstd/build"
     ],
     "exclude_exception": [],
     "tmpl": {},
     "dependencies": {
-        "container": {
-            "version": "v0.1.2",
-            "remote": "https://github.com/mainak55512/container",
-            "hash": "a2583f9eeeadb6f3cfa2284ea1d31ef82ae62622"
-        },
-        "CString": {
-            "version": "v0.1.1",
-            "remote": "https://github.com/mainak55512/CString",
-            "hash": "a58d598a907596bac876dbbaa7482d0d2a7e91cc"
+        "arstd": {
+            "version": "v0.1.5",
+            "remote": "https://github.com/mainak55512/arstd",
+            "hash": "5b9836273bfd4f959b1b6fac642e29635aee0882"
         },
         "yyjson": {
             "version": "0.12.0",
             "remote": "https://github.com/ibireme/yyjson",
             "hash": "8b4a38dc994a110abaec8a400615567bd996105f"
         },
-        "Cmap": {
-            "version": "v0.1.2",
-            "remote": "https://github.com/mainak55512/Cmap",
-            "hash": "3267fb66bac3d3b536e7c50637e0ce3985e2b3d9"
-        },
-        "arena": {
-            "version": "v0.1.1",
-            "remote": "https://github.com/mainak55512/arena",
-            "hash": "b1659723d4d45a7eba5a8b12648a22f0212da17e"
+        "mongoose": {
+            "version": "7.23",
+            "remote": "https://github.com/cesanta/mongoose.git",
+            "hash": "02bdbb9ed6f0a8f7c42228c6e7cb35d748b60551"
         }
     },
     "sync": {}
 }
-
 ```
 
 | Field | Meaning |
@@ -241,9 +242,10 @@ Honest status of the beta:
 Planned:
 
 * [x] Support for Windows (`gcc` & `clang` with MinGW backend)
-* [ ] Support for separate platform configurations
+* [x] Support for separate platform configurations
 * [ ] Support for separate build profiles
-* [ ] Support for test executions
+* [x] Support for test executions
+* [ ] Support for generators
 
 Feedback on which of these matters most is the most useful contribution right now.
 
