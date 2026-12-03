@@ -44,6 +44,7 @@ flint run
 * **Editor support out of the box.** Flint generates `compile_commands.json`, so clangd, Neovim, Helix, and VS Code index your code and your dependencies.
 * **Small footprint.** Needs only `git` and `gcc` or `clang` (with a MinGW backend on Windows). No Python, no Ninja, no CMake.
 * **Version header generation.** `PROJECT_VERSION` is injected into your build, and `.h.in` templates are processed natively.
+* **Native test suite runner.** `test` command discovers test files (prefixed with test_), builds and run them incrementally.
 
 ## Install
 
