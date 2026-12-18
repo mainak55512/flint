@@ -156,6 +156,7 @@ flint_res_dep_t clone_lib(Arena *arena, char *libURL, const char *hash);
 bool is_mybuild_config_present(char *filename);
 flint_err_t init_project();
 String *collect_src_files(Arena *str_arena, String *path);
+int is_source_file(const char *filename);
 String *collect_files(Arena *str_arena, String *path, String *type);
 Vector(String *) string_split_lines(Arena *arena, String *str);
 String *get_current_working_dir(Arena *arena);

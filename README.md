@@ -87,7 +87,7 @@ Flint expects a conventional layout (directory names are configurable, see the C
 
 ```
 my_project/
-├── src/                # .c / .cpp sources
+├── src/                # C, C++, and assembly sources
 ├── include/            # your headers
 ├── deps/               # dependencies (managed by Flint)
 ├── static/             # prebuilt static libraries (.a / .lib)
@@ -96,6 +96,8 @@ my_project/
 └── composition.json    # manifest
 
 ```
+
+Flint discovers `.c`, `.cpp`, `.cc`, `.cxx`, `.s`, and `.S` files. It keeps the original filename so your compiler can preprocess `.S` files and assemble `.s` files directly.
 
 Anything listed in `exclude_dirs` or `excludes` is skipped during source discovery.
 
