@@ -1,154 +1,37 @@
-#include <flint.h>
+#include <arstd.h>
+#include <stdio.h>
 
-typedef enum { INPUT_NONE = 0, INPUT_STRING, INPUT_ARRAY } InputType;
+/*
+"pre-build": [
+{
+	"type": "script" or "custom",
+	"src": [
+		"windows:generator.ps1",
+		"unix:generator.sh"
+	],
+	"target": "generated.c", // if type is custom
+	"config": {
+		"key": "value"
+	}
+}
+]
+
+Thoughts:
+1. if type is script, run individual script applicable for the os
+2. if type is custom, first check how many source files are applicable for the
+os. if it's more than one, amalgamate. if its only one, use the config and
+generate the target.
+3. before every build generate.
+4. during package install, move the dep pre-build block to the global pre-build
+block, prefix with "deps/<repo>/"
+
+Concerns:
+1. need to check paths, what if script is using ./ for the path, then need to cd
+into the dir.
+2. should I cd into the dir for the script type prebuild?
+*/
 
 typedef struct {
-	InputType input_type;
-	union {
-		char *str;
-		Vector(char *) arr;
-	} source_path;
-	char *output_path;
-	Cmap(char *) config;
+	String *type;
+	Vector(String *) src;
 } Generator;
-
-char *arena_strdup(Arena *arena, const char *str) {
-	if (!str)
-		return NULL;
-	size_t len = strlen(str);
-	char *copy = (char *)arena_alloc(arena, len + 1);
-	if (copy) {
-		memcpy(copy, str, len);
-		copy[len] = '\0';
-	}
-	return copy;
-}
-
-Generator *init_generator(Arena *arena) {
-	Generator *gen = (Generator *)arena_alloc(arena, sizeof(Generator));
-	gen->config = NULL;
-	gen->input_type = INPUT_NONE;
-	gen->output_path = NULL;
-	gen->source_path.str = NULL;
-	gen->source_path.arr = NULL;
-	return gen;
-}
-
-void parse_generators(Arena *arena, Generator *gen, yyjson_val *val) {
-	yyjson_val *output = yyjson_obj_get(val, "output");
-	if (!output)
-		return;
-
-	char *output_path_json = (char *)yyjson_get_str(output);
-
-	gen->output_path = arena_strdup(arena, output_path_json);
-
-	yyjson_val *source = yyjson_obj_get(val, "source");
-
-	if (source) {
-		if (yyjson_is_str(source)) {
-			gen->input_type = INPUT_STRING;
-			gen->source_path.str = arena_strdup(arena, yyjson_get_str(source));
-		} else if (yyjson_is_arr(source)) {
-			gen->input_type = INPUT_ARRAY;
-			gen->source_path.arr = vector_init(arena);
-
-			size_t idx, max;
-			yyjson_val *element;
-			yyjson_arr_foreach(source, idx, max, element) {
-				if (yyjson_is_str(element)) {
-					append(gen->source_path.arr,
-						   arena_strdup(arena, yyjson_get_str(element)));
-				}
-			}
-		}
-	}
-
-	yyjson_val *config = yyjson_obj_get(val, "config");
-	if (config) {
-		Cmap(char *) config_map = map_init(arena);
-		size_t idx, max;
-		yyjson_val *element, *key;
-		yyjson_obj_foreach(config, idx, max, key, element) {
-			map_add(config_map, (char *)yyjson_get_str(key),
-					(char *)yyjson_get_str(element));
-		}
-		gen->config = config_map;
-	}
-}
-
-void update_generator_paths_for_deps(Arena *arena, char *repo_name,
-									 Generator *gen) {
-	char *current_output_path = gen->output_path;
-	gen->output_path = string(string_concat_cstr(arena, 4, "deps/", repo_name,
-												 "/", current_output_path));
-
-	if (gen->input_type == INPUT_STRING) {
-		char *current_source_path = gen->source_path.str;
-		gen->source_path.str = string(string_concat_cstr(
-			arena, 4, "deps/", repo_name, "/", current_source_path));
-	} else if (gen->input_type == INPUT_ARRAY) {
-		Vector *old_sources = gen->source_path.arr;
-		Vector *updated_sources = vector_init(char *);
-
-		for (int i = 0; i < length(old_sources); i++) {
-			char *current_source_path = at(char *, old_sources, i);
-			char *updated_source_path = string(string_concat_cstr(
-				arena, 4, "deps/", repo_name, "/", current_source_path));
-			append(char *, updated_sources, updated_source_path);
-		}
-		vector_free(&old_sources);
-		gen->source_path.arr = updated_sources;
-	}
-}
-
-int main() {
-	yyjson_doc *doc = yyjson_read_file("src/test.json", 0, NULL, NULL);
-
-	if (!doc) {
-		fprintf(stderr, "Failed to read or parse JSON file.\n");
-		return 1;
-	}
-
-	yyjson_val *root = yyjson_doc_get_root(doc);
-
-	Arena *arena = arena_init(1024 * 1024);
-
-	size_t idx, max;
-	yyjson_val *element;
-	yyjson_arr_foreach(root, idx, max, element) {
-		printf("count: %lu\n", idx);
-		if (element) {
-
-			Generator *gen = init_generator(arena);
-			parse_generators(arena, gen, element);
-
-			update_generator_paths_for_deps(arena, "test_repo", gen);
-
-			if (gen->output_path) {
-				printf("Output path: %s\n", gen->output_path);
-			}
-			if (gen->input_type == INPUT_STRING) {
-				printf("Source path: %s\n", gen->source_path.str);
-			} else if (gen->input_type == INPUT_ARRAY) {
-				printf("Source path array: \n");
-				for (int i = 0; i < length(gen->source_path.arr); i++) {
-					printf("%s\n", at(char *, gen->source_path.arr, i));
-				}
-			}
-			if (gen->config) {
-				printf("Config: \n");
-				Vector *keys = map_keys(gen->config);
-				for (int i = 0; i < length(keys); i++) {
-					char *key = at(char *, keys, i);
-					printf("%s: %s\n", key, (char *)map_get(gen->config, key));
-				}
-				vector_free(&keys);
-			}
-			free_generator(gen);
-		}
-		printf("\n");
-	}
-	yyjson_doc_free(doc);
-	arena_free(&arena);
-}

@@ -214,5 +214,6 @@ String *join_vec_to_str(Arena *arena, Vector(String *) v, const char *sep);
 bool is_platform_element(char *entry, char **out_flag);
 flint_res_sync_config_t get_remote_composition(Arena *arena, char *fragment);
 flint_err_t run_test();
+bool is_dep_path(const char *path);
 
 #endif // FLINT_H

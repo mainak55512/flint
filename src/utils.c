@@ -341,3 +341,8 @@ Vector(String *) parse_string_array(Arena *arena, yyjson_val *obj, char *key) {
 	}
 	return target_vec;
 }
+
+bool is_dep_path(const char *path) {
+	const char prefix[] = "deps/";
+	return strncmp(path, prefix, sizeof(prefix) - 1) == 0;
+}

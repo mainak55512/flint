@@ -212,19 +212,28 @@ static void sync_repo_paths(Config *conf, Vector(String *) dest,
 			int prefix_len = (int)(colon - raw_str) + 1;
 			const char *path = colon + 1;
 
-			if (allow_empty_subpath && path[0] == '\0') {
-				entry = string_format(conf->arena, "%.*sdeps/%s", prefix_len,
-									  raw_str, repo_name);
+			if (is_dep_path(path)) {
+				entry = at(src, j);
 			} else {
-				entry = string_format(conf->arena, "%.*sdeps/%s/%s", prefix_len,
-									  raw_str, repo_name, path);
+
+				if (allow_empty_subpath && path[0] == '\0') {
+					entry = string_format(conf->arena, "%.*sdeps/%s",
+										  prefix_len, raw_str, repo_name);
+				} else {
+					entry = string_format(conf->arena, "%.*sdeps/%s/%s",
+										  prefix_len, raw_str, repo_name, path);
+				}
 			}
 		} else {
-			if (allow_empty_subpath && raw_str[0] == '\0') {
-				entry = string_format(conf->arena, "deps/%s", repo_name);
+			if (is_dep_path(raw_str)) {
+				entry = at(src, j);
 			} else {
-				entry = string_format(conf->arena, "deps/%s/%s", repo_name,
-									  raw_str);
+				if (allow_empty_subpath && raw_str[0] == '\0') {
+					entry = string_format(conf->arena, "deps/%s", repo_name);
+				} else {
+					entry = string_format(conf->arena, "deps/%s/%s", repo_name,
+										  raw_str);
+				}
 			}
 		}
 
