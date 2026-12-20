@@ -12,8 +12,9 @@ TestFiles collect_test_files(Arena *str_arena, String *path,
 		.other_files = string_from(str_arena, ""),
 	};
 
-	String *ext_1 = string_from(str_arena, ".c");
-	String *ext_2 = string_from(str_arena, ".cpp");
+	// Only non-source types need their own extension list.
+	String *ext_1 = NULL;
+	String *ext_2 = NULL;
 	String *ext_3 = NULL;
 
 	char sep[2] = {'\n', '\0'};
@@ -59,8 +60,11 @@ TestFiles collect_test_files(Arena *str_arena, String *path,
 			const char *matched_name = d_name;
 			char header_name[256];
 
-			bool match = (dot != NULL && (STR_CMP(dot, string(ext_1)) == 0 ||
-										  STR_CMP(dot, string(ext_2)) == 0));
+			bool match =
+				ext_1 == NULL
+					? is_source_file(d_name)
+					: dot != NULL && (STR_CMP(dot, string(ext_1)) == 0 ||
+									  STR_CMP(dot, string(ext_2)) == 0);
 
 			if (!match && ext_3 != NULL) {
 				if (STR_CMP(string(type), "header") == 0) {
