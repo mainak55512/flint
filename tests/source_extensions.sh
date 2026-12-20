@@ -2,14 +2,14 @@
 # Run from the repository root after building flint.
 set -eu
 
-flint="$PWD/flint"
-project=$(mktemp -d "${TMPDIR:-/tmp}/flint-sources.XXXXXX")
-project=$(cd "$project" && pwd)
+flint="$PWD/build/flint"
+project="$PWD/flint_test"
+mkdir -p "$project"
 trap 'rm -r "$project"' EXIT
 cd "$project"
 
 # Keep each extension in its own directory to exercise directory discovery too.
-mkdir src cpp extra asm preprocessed tests
+mkdir -p src cpp extra asm preprocessed tests
 cat >composition.json <<'JSON'
 {
     "project_name": "mixed",
