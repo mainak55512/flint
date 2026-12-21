@@ -9,7 +9,7 @@ if ($PSVersionTable.PSVersion.Major -ge 7) {
     $PSNativeCommandUseErrorActionPreference =$false
 }
 
-$VERSION = "v0.6.5"
+$VERSION = "v1.0.0"
 
 # 1. Compiler Detection
 $compiler =$null
