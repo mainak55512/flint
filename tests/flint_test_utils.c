@@ -294,27 +294,35 @@ int run_cmd(char *const argv[], const char *stdout_path) {
 	ZeroMemory(&pi, sizeof(pi));
 	si.cb = sizeof(si);
 
-	HANDLE hOut = INVALID_HANDLE_VALUE;
-	BOOL inherit_handles = FALSE;
+	SECURITY_ATTRIBUTES sa = {sizeof(SECURITY_ATTRIBUTES), NULL, TRUE};
 
+	HANDLE hNull =
+		CreateFileA("NUL", GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+					&sa, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+	if (hNull == INVALID_HANDLE_VALUE) {
+		return -1;
+	}
+
+	HANDLE hOut = INVALID_HANDLE_VALUE;
 	if (stdout_path != NULL) {
-		SECURITY_ATTRIBUTES sa = {sizeof(SECURITY_ATTRIBUTES), NULL, TRUE};
 		hOut = CreateFileA(stdout_path, GENERIC_WRITE,
 						   FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
 						   CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 		if (hOut == INVALID_HANDLE_VALUE) {
+			CloseHandle(hNull);
 			return -1;
 		}
-		si.dwFlags |= STARTF_USESTDHANDLES;
-		si.hStdOutput = hOut;
-		si.hStdError = GetStdHandle(STD_ERROR_HANDLE);
-		si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
-		inherit_handles = TRUE;
 	}
 
-	BOOL ok = CreateProcessA(NULL, cmdline, NULL, NULL, inherit_handles, 0,
-							 NULL, NULL, &si, &pi);
+	si.dwFlags |= STARTF_USESTDHANDLES;
+	si.hStdOutput = (hOut != INVALID_HANDLE_VALUE) ? hOut : hNull;
+	si.hStdError = hNull;
+	si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+
+	BOOL ok = CreateProcessA(NULL, cmdline, NULL, NULL, TRUE, 0, NULL, NULL,
+							 &si, &pi);
 	if (!ok) {
+		CloseHandle(hNull);
 		if (hOut != INVALID_HANDLE_VALUE) {
 			CloseHandle(hOut);
 		}
@@ -328,6 +336,7 @@ int run_cmd(char *const argv[], const char *stdout_path) {
 
 	CloseHandle(pi.hProcess);
 	CloseHandle(pi.hThread);
+	CloseHandle(hNull);
 	if (hOut != INVALID_HANDLE_VALUE) {
 		CloseHandle(hOut);
 	}
@@ -340,17 +349,36 @@ int run_cmd(char *const argv[], const char *stdout_path) {
 	}
 
 	if (pid == 0) {
+		int devnull = open("/dev/null", O_WRONLY);
+		if (devnull < 0) {
+			_exit(127);
+		}
+
+		if (dup2(devnull, STDERR_FILENO) < 0) {
+			close(devnull);
+			_exit(127);
+		}
+
 		if (stdout_path != NULL) {
 			int fd = open(stdout_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
 			if (fd < 0) {
+				close(devnull);
 				_exit(127);
 			}
 			if (dup2(fd, STDOUT_FILENO) < 0) {
 				close(fd);
+				close(devnull);
 				_exit(127);
 			}
 			close(fd);
+		} else {
+			if (dup2(devnull, STDOUT_FILENO) < 0) {
+				close(devnull);
+				_exit(127);
+			}
 		}
+
+		close(devnull);
 		execv(argv[0], argv);
 		_exit(127);
 	}
