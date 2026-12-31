@@ -3,7 +3,7 @@
 <!-- <h1>Flint</h1> -->
 <p><b>A small, Git-native build tool for C/C++. One manifest file, no CMake.</b></p>
 
-[![Status](https://img.shields.io/badge/status-beta-orange?style=flat-square)](#limitations-and-roadmap)
+[![Status](https://img.shields.io/badge/status-stable-green?style=flat-square)](#limitations-and-roadmap)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue?style=flat-square)](#install)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
@@ -230,14 +230,10 @@ Be aware of what this means:
 
 ## Limitations and roadmap
 
-Honest status of the beta:
-
 * Platforms: Linux, macOS, and Windows (`gcc` and `clang` via MinGW backend; no native MSVC `cl.exe` support for now).
 * Cross-compilation: not first-class. You can point `compiler_path` at a cross compiler and pass flags.
 * Build profiles: a single `flags` list; no separate debug/release profiles yet.
-* Conditionals: no per-platform or per-option settings in the manifest.
 * Targets: one artifact per manifest.
-* Tests and install targets: not built in.
 * Build performance: Builds are incremental.
 * Auto-discovered `static/` and `shared/` libraries are linked as found, so keep those directories clean.
 
