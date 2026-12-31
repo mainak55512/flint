@@ -1,6 +1,6 @@
 <div align="center">
-<!--<img src="./assets/flint.png" alt="Flint Logo" width="320">-->
-<h1>Flint</h1>
+<img src="./assets/flint_new.png" alt="Flint Logo" width="320">
+<!-- <h1>Flint</h1> -->
 <p><b>A small, Git-native build tool for C/C++. One manifest file, no CMake.</b></p>
 
 [![Status](https://img.shields.io/badge/status-beta-orange?style=flat-square)](#limitations-and-roadmap)
