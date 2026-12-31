@@ -1,5 +1,5 @@
 <div align="center">
-<img src="./assets/flint_new.png" alt="Flint Logo" width="320">
+<img src="./assets/flint_logo_new.png" alt="Flint Logo" width="320">
 <!-- <h1>Flint</h1> -->
 <p><b>A small, Git-native build tool for C/C++. One manifest file, no CMake.</b></p>
 
