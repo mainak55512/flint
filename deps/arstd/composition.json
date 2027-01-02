@@ -2,7 +2,25 @@
     "project_name": "arstd",
     "project_language": "c",
     "compiler_path": "gcc",
-    "version": "v0.1.5",
+    "version": "v0.2.5",
     "executable": false,
-    "exclude_dirs": ["build"]
+    "flags": [],
+    "lib_links": [],
+    "excludes": [],
+    "exclude_dirs": [
+        "build",
+        "tests",
+        "deps/arena/build",
+        "deps/arena/tests"
+    ],
+    "exclude_exception": [],
+    "tmpl": {},
+    "dependencies": {
+        "arena": {
+            "version": "v0.2.0",
+            "remote": "https://github.com/mainak55512/arena",
+            "hash": "4aeb862c2c4acc5f8cd2290ce9a1590541b58032"
+        }
+    },
+    "sync": {}
 }

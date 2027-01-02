@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(arstd
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "Arena-backed standard library for C (Arena, Vector, Cmap, String)"
     LANGUAGES C
 )
@@ -18,6 +18,7 @@ set(ARSTD_SOURCES
     lib/cvector.c
     lib/cmap.c
     lib/cstring.c
+    lib/cerror.c
 )
 
 add_library(arstd STATIC ${ARSTD_SOURCES})

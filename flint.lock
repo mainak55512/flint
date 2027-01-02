@@ -1,17 +1,22 @@
 {
-    "arstd": {
-        "version": "v0.1.5",
-        "remote": "https://github.com/mainak55512/arstd",
-        "hash": "5b9836273bfd4f959b1b6fac642e29635aee0882"
+    "mongoose": {
+        "version": "7.23",
+        "remote": "https://github.com/cesanta/mongoose.git",
+        "hash": "02bdbb9ed6f0a8f7c42228c6e7cb35d748b60551"
     },
     "yyjson": {
         "version": "0.12.0",
         "remote": "https://github.com/ibireme/yyjson",
         "hash": "8b4a38dc994a110abaec8a400615567bd996105f"
     },
-    "mongoose": {
-        "version": "7.23",
-        "remote": "https://github.com/cesanta/mongoose.git",
-        "hash": "02bdbb9ed6f0a8f7c42228c6e7cb35d748b60551"
+    "arstd": {
+        "version": "v0.2.5",
+        "remote": "https://github.com/mainak55512/arstd",
+        "hash": "a4562fbd7cd50edf21c48ee0ee4a8ac5cc23f5fb"
+    },
+    "arena": {
+        "version": "v0.2.0",
+        "remote": "https://github.com/mainak55512/arena",
+        "hash": "4aeb862c2c4acc5f8cd2290ce9a1590541b58032"
     }
 }

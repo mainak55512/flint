@@ -1,0 +1,8 @@
+{
+    "project_name": "arena",
+    "project_language": "c",
+    "version": "v0.2.0",
+    "compiler_path": "gcc",
+    "exclude_dirs": ["build", "tests"],
+    "executable": false
+}

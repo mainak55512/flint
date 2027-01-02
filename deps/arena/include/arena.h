@@ -15,9 +15,9 @@ typedef int bool;
 typedef struct Arena Arena;
 
 typedef struct ArenaTemp {
-  Arena *arena;
-  Arena *tail;
-  size_t saved_size;
+	Arena *arena;
+	Arena *tail;
+	size_t saved_size;
 } ArenaTemp;
 
 void *m_align_alloc(size_t capacity);
@@ -47,6 +47,6 @@ size_t arena_used(Arena *arena);
 size_t arena_capacity(Arena *arena);
 
 #define arena_push(arena, T, count)                                            \
-  ((T *)arena_alloc((arena), sizeof(T) * (size_t)(count)))
+	((T *)arena_alloc((arena), sizeof(T) * (size_t)(count)))
 
 #endif /* ARENA_H */
