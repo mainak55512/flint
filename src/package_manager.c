@@ -246,51 +246,6 @@ static void sync_repo_paths(Config *conf, Vector(String *) dest,
 	}
 }
 
-/*
-static void sync_repo_paths(Config *conf, Vector(String *) dest,
-							Vector(String *) src, char *repo_name,
-							bool allow_empty_subpath) {
-	for (int j = 0; j < length(src); j++) {
-		char *raw_str = string(at(src, j));
-		char *colon = strchr(raw_str, ':');
-
-		String *entry;
-
-		if (colon) {
-			int prefix_len = (int)(colon - raw_str) + 1;
-			const char *path = colon + 1;
-
-			if (is_dep_path(path)) {
-				entry = string_clone(conf->arena, at(src, j));
-			} else {
-				if (allow_empty_subpath && path[0] == '\0') {
-					entry = string_format(conf->arena, "%.*sdeps/%s",
-										  prefix_len, raw_str, repo_name);
-				} else {
-					entry = string_format(conf->arena, "%.*sdeps/%s/%s",
-										  prefix_len, raw_str, repo_name, path);
-				}
-			}
-		} else {
-			if (is_dep_path(raw_str)) {
-				entry = string_clone(conf->arena, at(src, j));
-			} else {
-				if (allow_empty_subpath && raw_str[0] == '\0') {
-					entry = string_format(conf->arena, "deps/%s", repo_name);
-				} else {
-					entry = string_format(conf->arena, "deps/%s/%s", repo_name,
-										  raw_str);
-				}
-			}
-		}
-
-		if (!set_contains_str(dest, entry)) {
-			append(dest, entry);
-		}
-	}
-}
-*/
-
 void sync_excludes(Config *conf, Vector(String *) excludes, char *repo_name) {
 	sync_repo_paths(conf, conf->excludes, excludes, repo_name, false);
 }

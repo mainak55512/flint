@@ -66,9 +66,10 @@ jobs:
             -DPROJECT_VERSION=\"${{ steps.vars.outputs.version }}\" \
             -I./include \
             -I./deps/arstd/include \
+            -I./deps/arena/include \
             -I./deps/yyjson/src \
             -I./deps/mongoose \
-            ./deps/arstd/lib/arena.c \
+            ./deps/arena/lib/arena.c \
             ./deps/arstd/lib/cstring.c \
             ./deps/arstd/lib/cvector.c \
             ./deps/arstd/lib/cmap.c \
@@ -111,9 +112,10 @@ jobs:
             "-DPROJECT_VERSION=`"${{ steps.vars.outputs.version }}`"",
             "-I./include",
             "-I./deps/arstd/include",
+            "-I./deps/arena/include",
             "-I./deps/yyjson/src",
             "-I./deps/mongoose",
-            "./deps/arstd/lib/arena.c",
+            "./deps/arena/lib/arena.c",
             "./deps/arstd/lib/cstring.c",
             "./deps/arstd/lib/cvector.c",
             "./deps/arstd/lib/cmap.c",

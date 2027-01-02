@@ -2,7 +2,7 @@
 
 set -e
 
-VERSION="v1.0.0"
+VERSION="v1.0.1"
 
 HAS_GCC=0
 HAS_CLANG=0
@@ -39,9 +39,10 @@ $COMPILER \
   -DPROJECT_VERSION="$VERSION" \
   -I./include \
   -I./deps/arstd/include \
+  -I./deps/arena/include \
   -I./deps/yyjson/src \
   -I./deps/mongoose \
-  ./deps/arstd/lib/arena.c \
+  ./deps/arena/lib/arena.c \
   ./deps/arstd/lib/cstring.c \
   ./deps/arstd/lib/cvector.c \
   ./deps/arstd/lib/cmap.c \

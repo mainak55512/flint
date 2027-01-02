@@ -2,7 +2,7 @@
     "project_name": "flint",
     "project_language": "c",
     "compiler_path": "clang",
-    "version": "v1.0.0",
+    "version": "v1.0.1",
     "executable": true,
     "entry_point": "src/main.c",
     "flags": [
@@ -23,6 +23,7 @@
     ],
     "exclude_dirs": [
         "build",
+        "tests",
         "deps/yyjson/fuzz",
         "deps/yyjson/misc",
         "deps/yyjson/test",
