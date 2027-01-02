@@ -1,7 +1,7 @@
 <div align="center">
 <img src="./assets/flint_logo_new.png" alt="Flint Logo" width="320">
 <!-- <h1>Flint</h1> -->
-<p><b>A small, Git-native build tool for C/C++. One manifest file, no CMake.</b></p>
+<p><b>A small, Git-native package manager and build tool for C/C++. One manifest file, no CMake.</b></p>
 
 [![Status](https://img.shields.io/badge/status-stable-green?style=flat-square)](#limitations-and-roadmap)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue?style=flat-square)](#install)
